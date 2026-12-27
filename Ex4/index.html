@@ -10,6 +10,27 @@
   img { width: 100%; border-radius: 10px; display: block; }
   h2 { margin: 12px 0 4px; }
   p { margin: 0; line-height: 1.6; }
+
+  .signup { max-width: 380px; margin: 56px auto 0; padding: 28px; background: #fff; border: 1px solid #dfe4e2; border-radius: 14px; }
+  .signup h2 { margin: 0 0 4px; }
+  .signup label { display: block; margin-top: 16px; font-weight: 600; font-size: 15px; }
+  .signup input { width: 100%; box-sizing: border-box; margin-top: 6px; padding: 11px 12px; font: inherit; font-weight: 400; color: inherit; background: #fff; border: 1px solid #87949a; border-radius: 8px; }
+  .signup input[type="email"] { direction: ltr; text-align: right; }
+  .signup input:hover { border-color: #1b5e78; }
+  .btn { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 46px; margin-top: 12px; padding: 10px 16px; font: inherit; font-weight: 600; border: 1px solid transparent; border-radius: 8px; cursor: pointer; transition: background-color .15s, box-shadow .15s, transform .1s; }
+  .btn svg { width: 20px; height: 20px; flex: none; }
+  .btn:hover { box-shadow: 0 3px 10px rgb(34 49 58 / .18); }
+  .btn:active { transform: scale(.98); box-shadow: none; }
+  .btn:focus-visible, .signup input:focus-visible { outline: 3px solid #7cc0d8; outline-offset: 2px; }
+  .primary { margin-top: 22px; background: #1b5e78; color: #fff; }
+  .primary:hover { background: #154a5f; }
+  .google { background: #fff; color: #1f1f1f; border-color: #747775; }
+  .google:hover { background: #f3f6fb; }
+  .facebook { background: #1669d9; color: #fff; }
+  .facebook:hover { background: #1158ba; }
+  .or { display: flex; align-items: center; gap: 12px; margin: 20px 0 8px; color: #56656d; font-size: 14px; }
+  .or::before, .or::after { content: ""; flex: 1; height: 1px; background: #dfe4e2; }
+  @media (prefers-reduced-motion: reduce) { .btn { transition: none; } .btn:active { transform: none; } }
 </style>
 </head>
 <body>
@@ -20,5 +41,24 @@
     <section><img src="images/mountains.svg" alt="הרים"><h2>הרים</h2><p>פסגה מושלגת בשעת שקיעה.</p></section>
     <section><img src="images/forest.svg" alt="עצים ביער"><h2>יער</h2><p>שלושה עצים וקרחת יער ירוקה.</p></section>
   </main>
+
+  <!-- ממשק בלבד: כל הכפתורים הם type="button", ושום נתון לא נשלח או נשמר -->
+  <form class="signup" aria-labelledby="signup-title" autocomplete="off">
+    <h2 id="signup-title">הרשמה</h2>
+    <p>טופס לדוגמה, הפרטים לא נשלחים.</p>
+    <label>שם מלא<input type="text"></label>
+    <label>אימייל<input type="email"></label>
+    <label>סיסמה<input type="password" autocomplete="new-password"></label>
+    <button type="button" class="btn primary">הרשמה</button>
+    <div class="or">או</div>
+    <button type="button" class="btn google">
+      <svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24s.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>
+      התחברות עם גוגל
+    </button>
+    <button type="button" class="btn facebook">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#fff" d="M24 12a12 12 0 1 0-13.88 11.85v-8.38H7.08V12h3.04V9.36c0-3 1.79-4.67 4.53-4.67 1.31 0 2.68.24 2.68.24v2.95h-1.51c-1.49 0-1.95.93-1.95 1.87V12h3.32l-.53 3.47h-2.79v8.38A12 12 0 0 0 24 12z"/></svg>
+      התחברות עם פייסבוק
+    </button>
+  </form>
 </body>
 </html>
