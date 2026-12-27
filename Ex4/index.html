@@ -31,6 +31,47 @@
   .or { display: flex; align-items: center; gap: 12px; margin: 20px 0 8px; color: #56656d; font-size: 14px; }
   .or::before, .or::after { content: ""; flex: 1; height: 1px; background: #dfe4e2; }
   @media (prefers-reduced-motion: reduce) { .btn { transition: none; } .btn:active { transform: none; } }
+
+  .weather { margin-top: 48px; padding: 28px; border-radius: 20px; color: #fff; background: linear-gradient(135deg, #1b5e78, #5d4a75); transition: background .3s; }
+  .weather.sun { background: linear-gradient(135deg, #b3470b, #a62a55); }
+  .weather.night { background: linear-gradient(135deg, #16204a, #56357f); }
+  .weather.cloud { background: linear-gradient(135deg, #2f6079, #4f5b86); }
+  .weather.rain { background: linear-gradient(135deg, #14507f, #126b72); }
+  .weather.snow { background: linear-gradient(135deg, #2b6490, #6a57a3); }
+  .weather.storm { background: linear-gradient(135deg, #2b2350, #7a2f6b); }
+  .weather h2 { margin: 0 0 14px; }
+  .weather form { display: flex; gap: 10px; }
+  .weather input { flex: 1; min-width: 0; box-sizing: border-box; min-height: 48px; padding: 10px 14px; font: inherit; font-size: 16px; color: #22313a; background: #fff; border: 0; border-radius: 12px; }
+  .weather button { min-height: 44px; padding: 8px 16px; font: inherit; color: #fff; background: rgb(0 0 0 / .22); border: 1px solid rgb(255 255 255 / .55); border-radius: 22px; cursor: pointer; }
+  .weather button:hover { background: rgb(0 0 0 / .38); }
+  .weather form button { padding: 8px 24px; font-weight: 700; color: #22313a; background: #ffd166; border: 0; border-radius: 12px; }
+  .weather form button:hover { background: #ffdf94; }
+  .weather button:focus-visible, .weather input:focus-visible, .weather a:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  .weather-status { margin-top: 18px; font-size: 17px; }
+  .weather-status:empty { display: none; }
+  .weather-status.error { padding: 14px 16px; font-weight: 600; color: #7a1f1f; background: #fff1ee; border-radius: 12px; }
+  .weather [hidden] { display: none; }
+  .now { display: flex; align-items: center; gap: 18px; margin-top: 24px; }
+  .now .icon { font-size: 68px; line-height: 1; }
+  .now .temp { font-size: 54px; font-weight: 700; line-height: 1.1; }
+  .place { font-size: 20px; font-weight: 700; }
+  .facts, .days { display: grid; gap: 10px; margin: 20px 0 0; padding: 0; list-style: none; text-align: center; }
+  .facts { grid-template-columns: repeat(3, 1fr); }
+  .days { grid-template-columns: repeat(5, 1fr); }
+  .facts li, .days li { padding: 12px 6px; background: rgb(0 0 0 / .2); border-radius: 14px; }
+  .facts b, .days b { display: block; }
+  .facts b { font-size: 20px; }
+  .days .icon { display: block; margin: 6px 0; font-size: 30px; }
+  .alternatives { margin-top: 20px; }
+  .credit { margin-top: 18px; font-size: 14px; }
+  .credit a { color: inherit; }
+  @media (max-width: 560px) {
+    .weather { padding: 20px 16px; }
+    .days { grid-template-columns: 1fr; }
+    .days li { display: grid; grid-template-columns: 4.5em 40px 1fr auto; align-items: center; gap: 8px; padding: 8px 14px; text-align: start; }
+    .days .icon { margin: 0; font-size: 26px; }
+  }
 </style>
 </head>
 <body>
@@ -41,6 +82,35 @@
     <section><img src="images/mountains.svg" alt="הרים"><h2>הרים</h2><p>פסגה מושלגת בשעת שקיעה.</p></section>
     <section><img src="images/forest.svg" alt="עצים ביער"><h2>יער</h2><p>שלושה עצים וקרחת יער ירוקה.</p></section>
   </main>
+
+  <section class="weather" id="weather" aria-labelledby="weather-title">
+    <h2 id="weather-title">מזג האוויר</h2>
+    <form id="weather-form">
+      <input id="city" type="search" placeholder="שם עיר, למשל חיפה" aria-label="שם עיר" autocomplete="off" enterkeyhint="search">
+      <button type="submit">חיפוש</button>
+    </form>
+    <div class="chips" id="quick" aria-label="בחירה מהירה" role="group">
+      <button type="button">תל אביב</button><button type="button">ירושלים</button><button type="button">חיפה</button><button type="button">אילת</button>
+    </div>
+    <p class="weather-status" id="weather-status" role="status">כתבו שם עיר או בחרו אחת מהרשימה.</p>
+    <div id="weather-result" hidden>
+      <div class="now">
+        <span class="icon" id="now-icon" aria-hidden="true"></span>
+        <div>
+          <div class="place" id="place"></div>
+          <div class="temp" id="now-temp"></div>
+          <div id="now-text"></div>
+        </div>
+      </div>
+      <ul class="facts" id="facts"></ul>
+      <ul class="days" id="days"></ul>
+      <div class="alternatives" id="alternatives" hidden>
+        <p>התכוונתם למקום אחר?</p>
+        <div class="chips" id="alternatives-list"></div>
+      </div>
+    </div>
+    <p class="credit">הנתונים מ־<a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a><span id="updated"></span></p>
+  </section>
 
   <!-- ממשק בלבד: כל הכפתורים הם type="button", ושום נתון לא נשלח או נשמר -->
   <form class="signup" aria-labelledby="signup-title" autocomplete="off">
@@ -60,5 +130,150 @@
       התחברות עם פייסבוק
     </button>
   </form>
+
+  <script>
+    (() => {
+      const $ = id => document.getElementById(id);
+      // קודי מזג האוויר של Open-Meteo: [קודים, תיאור, סמל ליום, סמל ללילה, ערכת צבע]
+      const CODES = [
+        [[0], 'בהיר', '☀️', '🌙', 'sun'],
+        [[1], 'בהיר ברובו', '🌤️', '🌙', 'sun'],
+        [[2], 'מעונן חלקית', '⛅', '☁️', 'cloud'],
+        [[3], 'מעונן', '☁️', '☁️', 'cloud'],
+        [[45, 48], 'ערפל', '🌫️', '🌫️', 'cloud'],
+        [[51, 53, 55], 'טפטוף', '🌦️', '🌧️', 'rain'],
+        [[56, 57, 66, 67], 'גשם קופא', '🌧️', '🌧️', 'rain'],
+        [[61, 63], 'גשם', '🌧️', '🌧️', 'rain'],
+        [[65], 'גשם חזק', '🌧️', '🌧️', 'rain'],
+        [[71, 73, 75, 77, 85, 86], 'שלג', '🌨️', '🌨️', 'snow'],
+        [[80, 81], 'ממטרים', '🌦️', '🌧️', 'rain'],
+        [[82], 'ממטרים חזקים', '🌧️', '🌧️', 'rain'],
+        [[95], 'סופת רעמים', '⛈️', '⛈️', 'storm'],
+        [[96, 99], 'סופת רעמים וברד', '⛈️', '⛈️', 'storm']
+      ];
+      const describe = (code, isDay = true) => {
+        const [, text, day, night, theme] = CODES.find(c => c[0].includes(code)) || [[], 'אין תיאור', '🌡️', '🌡️', 'cloud'];
+        return { text, icon: isDay ? day : night, theme: !isDay && theme === 'sun' ? 'night' : theme };
+      };
+      // נתון שהשירות לא החזיר מוצג כקו, ולא כמספר מומצא
+      const show = (value, unit) => value == null ? '—' : Math.round(value) + unit;
+      const el = (tag, text, className) => {
+        const node = document.createElement(tag);
+        node.textContent = text;
+        if (className) node.className = className;
+        return node;
+      };
+      const placeName = p => [...new Set([p.name, p.admin1, p.country].filter(Boolean))].join(', ');
+
+      let request;
+      async function getJson(url, params, signal) {
+        const response = await fetch(url + '?' + new URLSearchParams(params), { signal });
+        if (!response.ok) throw new Error('HTTP ' + response.status);
+        return response.json();
+      }
+
+      function setStatus(text, isError = false) {
+        $('weather-status').textContent = text;
+        $('weather-status').classList.toggle('error', isError);
+      }
+
+      // מריץ בקשה אחת בכל פעם, כך שתשובה ישנה לא תדרוס חדשה
+      async function run(task) {
+        request?.abort();
+        const current = request = new AbortController();
+        const timer = setTimeout(() => current.abort(), 15000);
+        $('weather-result').hidden = true;
+        $('updated').textContent = '';
+        $('weather').className = 'weather';
+        setStatus('טוען נתונים…');
+        try {
+          await task(current.signal);
+        } catch (error) {
+          if (request !== current) return;
+          console.error(error);
+          setStatus('לא הצלחנו לקבל נתונים כרגע. בדקו את החיבור לאינטרנט ונסו שוב.', true);
+        } finally {
+          clearTimeout(timer);
+        }
+      }
+
+      const search = city => run(async signal => {
+        const data = await getJson('https://geocoding-api.open-meteo.com/v1/search', { name: city, count: 10, language: 'he' }, signal);
+        // רק יישובים (PPL), בלי נמלים, פארקים וכדומה
+        const places = (data.results || []).filter(p => p.feature_code?.startsWith('PPL') && p.feature_code !== 'PPLX');
+        if (!places.length) return setStatus(`העיר "${city}" לא נמצאה. בדקו את האיות ונסו שוב.`, true);
+        await load(places[0], places.slice(1, 4), signal);
+      });
+
+      async function load(place, others, signal) {
+        const { current, daily } = await getJson('https://api.open-meteo.com/v1/forecast', {
+          latitude: place.latitude,
+          longitude: place.longitude,
+          current: 'temperature_2m,apparent_temperature,relative_humidity_2m,wind_speed_10m,weather_code,is_day',
+          daily: 'weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max',
+          timezone: 'auto',
+          forecast_days: 5
+        }, signal);
+
+        const now = describe(current.weather_code, current.is_day === 1);
+        $('weather').className = 'weather ' + now.theme;
+        $('place').textContent = placeName(place);
+        $('now-icon').textContent = now.icon;
+        $('now-temp').textContent = show(current.temperature_2m, '°');
+        $('now-text').textContent = now.text;
+
+        $('facts').replaceChildren(...[
+          ['מרגיש כמו', show(current.apparent_temperature, '°')],
+          ['לחות', show(current.relative_humidity_2m, '%')],
+          ['רוח', show(current.wind_speed_10m, ' קמ״ש')]
+        ].map(([label, value]) => {
+          const li = el('li', label);
+          li.append(el('b', value));
+          return li;
+        }));
+
+        $('days').replaceChildren(...daily.time.map((date, i) => {
+          const day = describe(daily.weather_code[i]);
+          const name = i === 0 ? 'היום' : new Intl.DateTimeFormat('he', { weekday: 'long', timeZone: 'UTC' }).format(new Date(date)).replace('יום ', '');
+          const icon = el('span', day.icon, 'icon');
+          icon.setAttribute('role', 'img');
+          icon.setAttribute('aria-label', day.text);
+          icon.title = day.text;
+          const temps = el('span', '');
+          const range = el('bdi', `${show(daily.temperature_2m_min[i], '°')} – ${show(daily.temperature_2m_max[i], '°')}`);
+          range.dir = 'ltr';
+          temps.append(range);
+          const li = el('li', '');
+          li.append(el('b', name), icon, temps, el('div', 'גשם ' + show(daily.precipitation_probability_max[i], '%')));
+          return li;
+        }));
+
+        $('alternatives').hidden = !others.length;
+        $('alternatives-list').replaceChildren(...others.map(other => {
+          const button = el('button', placeName(other));
+          button.type = 'button';
+          button.onclick = () => run(s => load(other, [place, ...others.filter(p => p !== other)], s));
+          return button;
+        }));
+
+        $('updated').textContent = ` · עודכן ב־${current.time.slice(11)} (שעון מקומי)`;
+        setStatus('');
+        $('weather-result').hidden = false;
+      }
+
+      $('weather-form').onsubmit = event => {
+        event.preventDefault();
+        const city = $('city').value.trim();
+        if (city) search(city);
+        else setStatus('כתבו שם עיר כדי לחפש.', true);
+      };
+      $('quick').onclick = event => {
+        const button = event.target.closest('button');
+        if (!button) return;
+        $('city').value = button.textContent;
+        search(button.textContent);
+      };
+    })();
+  </script>
 </body>
 </html>
