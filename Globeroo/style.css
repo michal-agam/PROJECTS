@@ -578,6 +578,15 @@ button { cursor: pointer; }
 .logo .roo { transform-origin: 90px 90px; animation: hop 1.8s ease-in-out infinite; }
 @keyframes hop { 0%, 55%, 100% { transform: translateY(0); } 30% { transform: translateY(-14px) rotate(-6deg); } 65% { transform: translateY(2px); } }
 
+/* ---------- קטגוריות אישיות ---------- */
+.chip { display: flex; flex: 1; position: relative; }
+.chip .filter { flex: 1; }
+.filters .chip .filter { padding-inline: 14px 22px; }
+.chip-remove { position: absolute; top: -7px; left: -4px; width: 22px; height: 22px; border: 2px solid var(--ink); border-radius: 50%; background: var(--white); font-size: .7rem; line-height: 1; }
+.cat-custom, .filters .filter.cat-custom { --c: #ffc078; --c-soft: #fff0dc; }
+.cat-form { margin: 0 0 8px; }
+.cat-restore { margin: 4px auto 8px; }
+
 /* ---------- אנימציות ---------- */
 @keyframes colorflow { to { background-position: -300% 0; } }
 @keyframes tide { to { background-position: 360px 0, 480px 0; } }

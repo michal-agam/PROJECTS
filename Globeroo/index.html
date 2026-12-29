@@ -146,6 +146,13 @@
         </section>
 
         <div id="filters" class="filters" role="group" aria-label="סינון מקומות"></div>
+        <form id="catForm" class="where-form cat-form">
+          <label class="sr-only" for="catName">קטגוריה חדשה</label>
+          <input id="catName" type="text" maxlength="24" placeholder="קטגוריה חדשה: ספא, חניה…" autocomplete="off">
+          <button type="submit" class="btn btn-go">הוספה</button>
+        </form>
+        <button type="button" id="catRestore" class="change-keys cat-restore" hidden>החזרת קטגוריות שהוסרו</button>
+        <p id="catStatus" class="where-status" role="status"></p>
 
         <section id="routeBox" class="route-box" aria-label="המסלול שלי" hidden>
           <p id="routeInfo" aria-live="polite"></p>

@@ -5,6 +5,21 @@
 
   var CATEGORY_NAMES = { food: "אוכל", beach: "חופים", culture: "תרבות", nature: "טבע", attraction: "אטרקציות", fun: "בילוי וקניות" };
   var QUICK = ["תל אביב", "ירושלים", "חיפה", "עכו", "אילת"];
+  var BUILT_IN = Object.keys(CATEGORY_NAMES);
+  var customCats = readList("tlvGuide.categories").filter(function (c) { return c && c.key && c.name; });
+  var hiddenCats = readList("tlvGuide.hiddenCats");
+  customCats.forEach(function (c) { CATEGORY_NAMES[c.key] = c.name; });
+
+  function readList(name) {
+    try {
+      var value = JSON.parse(window.localStorage.getItem(name));
+      return Array.isArray(value) ? value : [];
+    } catch (e) { return []; }
+  }
+
+  // קטגוריה שהמשתמש הוסיף מקבלת צבע משלה
+  function catClass(cat) { return "cat-" + (BUILT_IN.indexOf(cat) === -1 ? "custom" : cat); }
+
   var here = { city: "", country: "", lat: null, lng: null };  // עדיין לא ידוע איפה
   var locateRun = 0;
   var meMarker = null;
@@ -155,7 +170,7 @@
     list.textContent = "";
     listItems = {};
     PLACES.forEach(function (place) {
-      var item = element("li", "cat-" + place.cat);
+      var item = element("li", catClass(place.cat));
       var button = element("button", "place");
       button.type = "button";
       var english = element("span", "place-en", place.en);
@@ -178,15 +193,120 @@
     var box = $("filters");
     box.textContent = "";
     ["all"].concat(Object.keys(CATEGORY_NAMES)).forEach(function (cat) {
-      if (cat !== "all" && !PLACES.some(function (p) { return p.cat === cat; })) return;
-      var button = element("button", "filter" + (cat === "all" ? "" : " cat-" + cat), cat === "all" ? "הכול" : CATEGORY_NAMES[cat]);
+      var custom = cat !== "all" && BUILT_IN.indexOf(cat) === -1;
+      // קטגוריה אישית מוצגת תמיד; רגילה רק אם יש בה מקומות ולא הוסרה
+      if (cat !== "all" && !custom && (hiddenCats.indexOf(cat) !== -1 || !PLACES.some(function (p) { return p.cat === cat; }))) return;
+      var name = cat === "all" ? "הכול" : CATEGORY_NAMES[cat];
+      var button = element("button", "filter" + (cat === "all" ? "" : " " + catClass(cat)), name);
       button.type = "button";
       button.dataset.filter = cat;
       button.setAttribute("aria-pressed", String(cat === currentFilter));
-      button.addEventListener("click", function () { setFilter(cat); });
-      box.appendChild(button);
+      button.addEventListener("click", function () {
+        setFilter(cat);
+        if (custom) loadCategory(cat);
+      });
+      if (cat === "all") { box.appendChild(button); return; }
+
+      var chip = element("span", "chip");
+      var remove = element("button", "chip-remove", "✕");
+      remove.type = "button";
+      remove.setAttribute("aria-label", "הסרת הקטגוריה " + name);
+      remove.addEventListener("click", function () { removeCategory(cat); });
+      chip.appendChild(button);
+      chip.appendChild(remove);
+      box.appendChild(chip);
     });
+    $("catRestore").hidden = !hiddenCats.length;
   }
+
+  function saveCategories() {
+    savePreference("tlvGuide.categories", JSON.stringify(customCats));
+    savePreference("tlvGuide.hiddenCats", JSON.stringify(hiddenCats));
+  }
+
+  function redraw() {
+    buildList();
+    buildFilters();
+    buildMarkers();
+    refreshVisibility();
+    refreshRouteBox();
+  }
+
+  function removeCategory(cat) {
+    closePlan();
+    if (BUILT_IN.indexOf(cat) === -1) {
+      customCats = customCats.filter(function (c) { return c.key !== cat; });
+      delete CATEGORY_NAMES[cat];
+      PLACES = PLACES.filter(function (p) { return p.cat !== cat; });
+    } else {
+      hiddenCats.push(cat);
+    }
+    route = route.filter(function (id) {
+      var place = findPlace(id);
+      return place && hiddenCats.indexOf(place.cat) === -1;
+    });
+    eraseRoute();
+    if (infoWindow) infoWindow.close();
+    currentFilter = "all";
+    saveCategories();
+    redraw();
+    $("catStatus").textContent = "";
+  }
+
+  // מביא מ-Gemini מקומות לקטגוריה אישית בעיר הנוכחית
+  async function loadCategory(cat) {
+    if (busy || PLACES.some(function (p) { return p.cat === cat; })) return;
+    var status = $("catStatus");
+    if (!here.city) { status.textContent = "קודם בחרו עיר או לחצו על \"המיקום שלי\"."; return; }
+    if (!geminiKey) { status.textContent = "כדי לטעון מקומות צריך מפתח לצ'אט."; return; }
+    var city = here;
+    var name = CATEGORY_NAMES[cat];
+    setBusy(true);
+    status.textContent = "🔎 מחפש " + name + " ב" + city.city + "…";
+    try {
+      var reply = await askJson(
+        "החזר רק JSON: {\"places\":[" + PLACE_JSON + "]}. עד 15 מקומות אמיתיים בלבד מהסוג המבוקש, בעיר שצוינה. אם אינך מכיר, החזר רשימה ריקה. אל תמציא.",
+        "עיר: " + city.city + ", " + city.country + ". סוג המקום: " + name, "places");
+      if (city !== here || !CATEGORY_NAMES[cat]) return;
+      var found = (reply.places || []).map(cleanPlace).filter(Boolean);
+      if (!found.length) { status.textContent = "לא מצאתי " + name + " ב" + city.city + "."; return; }
+      closePlan();
+      found.forEach(function (p) { p.cat = cat; });
+      addPlaces(found).forEach(function (p) { p.cat = cat; });
+      redraw();
+      setFilter(cat);
+      fitPlaces(PLACES.filter(isVisible));
+      status.textContent = "";
+    } catch (error) {
+      status.textContent = errorText(error);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  $("catForm").addEventListener("submit", function (event) {
+    event.preventDefault();
+    var name = $("catName").value.trim();
+    if (!name || busy) return;
+    var existing = Object.keys(CATEGORY_NAMES).filter(function (k) { return CATEGORY_NAMES[k] === name; })[0];
+    var cat = existing || "u" + Date.now().toString(36);
+    if (!existing) {
+      customCats.push({ key: cat, name: name });
+      CATEGORY_NAMES[cat] = name;
+    }
+    hiddenCats = hiddenCats.filter(function (k) { return k !== cat; });
+    saveCategories();
+    $("catName").value = "";
+    redraw();
+    setFilter(cat);
+    if (BUILT_IN.indexOf(cat) === -1) loadCategory(cat);
+  });
+
+  $("catRestore").addEventListener("click", function () {
+    hiddenCats = [];
+    saveCategories();
+    redraw();
+  });
 
   function stopNumber(id) {
     if (!plan) return 0;
@@ -195,6 +315,7 @@
 
   function isVisible(place) {
     if (plan) return stopNumber(place.id) > 0;
+    if (hiddenCats.indexOf(place.cat) !== -1) return false;
     return currentFilter === "all" || place.cat === currentFilter;
   }
 
@@ -225,6 +346,12 @@
   function selectPlace(id) {
     var place = findPlace(id);
     if (!place) return;
+    if (!plan && hiddenCats.indexOf(place.cat) !== -1) {
+      hiddenCats = hiddenCats.filter(function (k) { return k !== place.cat; });
+      saveCategories();
+      buildFilters();
+      refreshVisibility();
+    }
     if (!isVisible(place)) setFilter("all");
     document.querySelectorAll(".stop").forEach(function (stop) {
       stop.setAttribute("aria-current", String(stop.dataset.id === id));
@@ -248,7 +375,7 @@
     map.setZoom(15);
     map.panTo({ lat: place.lat, lng: place.lng });
 
-    var popup = element("div", "popup cat-" + place.cat);
+    var popup = element("div", "popup " + catClass(place.cat));
     popup.appendChild(element("h3", "", place.name));
     popup.appendChild(element("p", "", place.about));
     popup.appendChild(element("p", "kids", place.kids));
@@ -320,7 +447,7 @@
       var marker = new markerClass({
         map: isVisible(place) ? map : null,
         position: { lat: place.lat, lng: place.lng },
-        content: element("div", "sign cat-" + place.cat, place.sign),
+        content: element("div", "sign " + catClass(place.cat), place.sign),
         title: place.name,
         gmpClickable: true
       });
@@ -1002,7 +1129,7 @@
     var date = day.date.split("-");
     list.appendChild(element("li", "travel", Number(date[2]) + "." + Number(date[1]) + " " + day.city + (day.travel ? ". " + day.travel : "")));
     day.stops.forEach(function (stop, i) {
-      var item = element("li", "cat-" + stop.place.cat);
+      var item = element("li", catClass(stop.place.cat));
       var button = element("button", "stop");
       button.type = "button";
       button.dataset.id = stop.place.id;
@@ -1041,6 +1168,7 @@
     });
     $("planView").hidden = false;
     $("filters").hidden = true;
+    $("catForm").hidden = true;
     $("placeList").hidden = true;
     showDay(0);
   }
@@ -1054,6 +1182,7 @@
     if (infoWindow) infoWindow.close();
     $("planView").hidden = true;
     $("filters").hidden = false;
+    $("catForm").hidden = false;
     $("placeList").hidden = false;
     buildList();
     buildMarkers();
