@@ -4,10 +4,10 @@
   var PLACES = [];   // המקומות של העיר הנוכחית, נטענים מ-Gemini
 
   var CATEGORY_NAMES = { food: "אוכל", beach: "חופים", culture: "תרבות", nature: "טבע", attraction: "אטרקציות", fun: "בילוי וקניות" };
-  var QUICK = ["תל אביב", "ירושלים", "חיפה", "עכו", "אילת"];
   var BUILT_IN = Object.keys(CATEGORY_NAMES);
   var customCats = readList("tlvGuide.categories").filter(function (c) { return c && c.key && c.name; });
   var hiddenCats = readList("tlvGuide.hiddenCats");
+  var savedCities = readList("tlvGuide.cities").filter(function (c) { return c && c.city && c.country; });
   customCats.forEach(function (c) { CATEGORY_NAMES[c.key] = c.name; });
 
   function readList(name) {
@@ -197,8 +197,8 @@
     box.textContent = "";
     ["all"].concat(Object.keys(CATEGORY_NAMES)).forEach(function (cat) {
       var custom = cat !== "all" && BUILT_IN.indexOf(cat) === -1;
-      // קטגוריה אישית מוצגת תמיד; רגילה רק אם יש בה מקומות ולא הוסרה
-      if (cat !== "all" && !custom && (hiddenCats.indexOf(cat) !== -1 || !PLACES.some(function (p) { return p.cat === cat; }))) return;
+      // כל הקטגוריות מוצגות, חוץ מרגילות שהוסרו
+      if (cat !== "all" && !custom && hiddenCats.indexOf(cat) !== -1) return;
       var name = cat === "all" ? "הכול" : CATEGORY_NAMES[cat];
       var button = element("button", "filter" + (cat === "all" ? "" : " " + catClass(cat)), name);
       button.type = "button";
@@ -206,7 +206,7 @@
       button.setAttribute("aria-pressed", String(cat === currentFilter));
       button.addEventListener("click", function () {
         setFilter(cat);
-        if (custom) loadCategory(cat);
+        if (cat !== "all") loadCategory(cat);
       });
       if (cat === "all") { box.appendChild(button); return; }
 
@@ -302,7 +302,7 @@
     $("catName").value = "";
     redraw();
     setFilter(cat);
-    if (BUILT_IN.indexOf(cat) === -1) loadCategory(cat);
+    loadCategory(cat);
   });
 
   $("catRestore").addEventListener("click", function () {
@@ -492,7 +492,13 @@
 
   // שולח ל-Gemini, ואם הוא עמוס מנסה פעם אחת את מודל הגיבוי
   async function requestGemini(contents, instruction) {
-    var result = await callGemini(MODEL, contents, instruction);
+    var result;
+    try {
+      result = await callGemini(MODEL, contents, instruction);
+    } catch (error) {
+      if (error.name !== "AbortError") throw error;
+      result = { status: 503 };  // לא ענה בזמן: מנסים את מודל הגיבוי
+    }
     if (result.status === 429 || result.status === 503) {
       result = await callGemini(FALLBACK_MODEL, contents, instruction);
     }
@@ -685,9 +691,51 @@
   }
 
   function markQuick() {
-    Array.prototype.forEach.call($("quickCities").children, function (b) {
+    document.querySelectorAll("#quickCities .city").forEach(function (b) {
       b.setAttribute("aria-pressed", String(b.textContent === here.city));
     });
+  }
+
+  /* ---------- ערים מועדפות ---------- */
+  function buildCities() {
+    var box = $("quickCities");
+    box.textContent = "";
+    savedCities.forEach(function (saved) {
+      var chip = element("span", "city-chip");
+      var go = element("button", "city", saved.city);
+      go.type = "button";
+      go.title = saved.country;
+      go.addEventListener("click", function () {
+        $("country").value = saved.country;
+        $("city").value = saved.city;
+        goToCity(saved.city, saved.country);
+      });
+      var remove = element("button", "city-remove", "✕");
+      remove.type = "button";
+      remove.setAttribute("aria-label", "הסרת " + saved.city + " מהמועדפים");
+      remove.addEventListener("click", function () {
+        savedCities = savedCities.filter(function (c) { return c !== saved; });
+        savePreference("tlvGuide.cities", JSON.stringify(savedCities));
+        buildCities();
+      });
+      chip.appendChild(go);
+      chip.appendChild(remove);
+      box.appendChild(chip);
+    });
+    markQuick();
+  }
+
+  // שומר את העיר שכתובה בשדה, ואם הוא ריק את העיר שמוצגת
+  function addCity() {
+    var typed = $("city").value.trim();
+    var city = typed || here.city;
+    var country = typed ? $("country").value : here.country || $("country").value;
+    if (!city || city === "המיקום שלכם") { $("whereStatus").textContent = "כתבו שם עיר ואז לחצו על הכפתור."; return; }
+    if (!savedCities.some(function (c) { return c.city === city && c.country === country; })) {
+      savedCities.push({ city: city, country: country });
+      savePreference("tlvGuide.cities", JSON.stringify(savedCities));
+      buildCities();
+    }
   }
 
   function buildWhere() {
@@ -709,13 +757,8 @@
     });
     $("country").value = "ישראל";
 
-    QUICK.forEach(function (city) {
-      var b = element("button", "", city);
-      b.type = "button";
-      b.addEventListener("click", function () { $("country").value = "ישראל"; goToCity(city, "ישראל"); });
-      $("quickCities").appendChild(b);
-    });
-    markQuick();
+    buildCities();
+    $("cityAdd").addEventListener("click", addCity);
 
     $("whereForm").addEventListener("submit", function (event) {
       event.preventDefault();

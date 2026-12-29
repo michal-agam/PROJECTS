@@ -553,6 +553,8 @@ button { cursor: pointer; }
 .btn-go { background: var(--selected); padding: 6px 12px; }
 .quick { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
 .quick button { border: 2px solid var(--ink); border-radius: 999px; background: var(--white); padding: 2px 12px; font-size: .85rem; }
+.city-chip { display: inline-flex; gap: 2px; }
+.quick .city-remove { padding-inline: 8px; font-size: .7rem; }
 .quick button[aria-pressed="true"] { background: var(--selected); font-weight: 700; }
 .where-status { font-weight: 500; margin-top: 6px; }
 .where-status:empty { display: none; }
