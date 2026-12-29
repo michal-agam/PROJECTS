@@ -574,9 +574,9 @@ button { cursor: pointer; }
 .btn-locate { width: 100%; margin-top: 10px; background: var(--beach); }
 
 /* ---------- לוגו: קנגורו שקופץ על הגלובוס ---------- */
-.sky .logo { position: absolute; left: 6px; bottom: 6px; width: 140px; height: 176px; }
+.sky .logo { position: absolute; left: 6px; bottom: 6px; width: 140px; height: 196px; }
 .sky .title, .sky .tagline, .sky .lead { margin-right: 0; margin-left: 128px; }
-.gate-logo { display: block; width: 120px; height: 151px; margin: -8px auto 4px; }
+.gate-logo { display: block; width: 120px; height: 168px; margin: -24px auto 4px; }
 .logo .roo { transform-origin: 90px 90px; animation: hop 1.8s ease-in-out infinite; }
 @keyframes hop { 0%, 55%, 100% { transform: translateY(0); } 30% { transform: translateY(-14px) rotate(-6deg); } 65% { transform: translateY(2px); } }
 
