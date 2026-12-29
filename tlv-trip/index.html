@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>מדריך טיולים חכם לתל אביב</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%23FFD84D'/%3E%3Cpath d='M3 20q6-5 13 0t13 0q-3 10-13 10T3 20z' fill='%235ED6CF'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Karantina:wght@700&family=Rubik:wght@400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <script src="script.js" defer></script>
+</head>
+<body>
+
+  <div id="app" class="app">
+
+    <aside class="panel">
+      <header class="sky">
+        <span class="sun" aria-hidden="true"></span>
+        <h1 class="title">מדריך טיולים חכם לתל אביב</h1>
+        <p class="lead">בחרו מקום או שאלו את המדריך, והמפה תגיע אליו.</p>
+        <span class="waves" aria-hidden="true"></span>
+      </header>
+
+      <div class="panel-body">
+        <section class="chat" aria-label="המדריך">
+          <div id="chatLive">
+            <div class="answer" id="answerBox" aria-live="polite">
+              <p id="answerText">אהלן! אני המדריך. שאלו אותי לאן ללכת. אני מכיר 12 מקומות, ואף אחד מהם לא משלם לי.</p>
+            </div>
+
+            <form id="askForm" class="ask">
+              <label class="sr-only" for="question">השאלה שלכם למדריך</label>
+              <input id="question" type="text" maxlength="300" autocomplete="off" placeholder="מה בא לכם היום?">
+              <button type="submit" id="askButton" class="btn btn-ask">שאלו</button>
+            </form>
+
+            <div class="ideas" id="ideas" aria-label="שאלות לדוגמה">
+              <button type="button" class="idea">אני רעב כמו חתול ליד דוכן דגים 🐈</button>
+              <button type="button" class="idea">ים, אבל בלי לחטוף כדור מטקה 🏓</button>
+              <button type="button" class="idea">תרבות, ושיהיה מזגן חזק 🥶</button>
+              <button type="button" class="idea">ואם יורד גשם? ☔</button>
+              <button type="button" class="idea">ההורים באו לביקור. הצילו 😅</button>
+            </div>
+          </div>
+
+          <div id="chatMissing" class="notice" hidden>
+            <strong>חסר מפתח לצ'אט</strong>
+            <p>המפה והרשימה עובדות. כדי לדבר עם המדריך צריך להדביק גם מפתח לצ'אט.</p>
+            <button type="button" class="btn btn-small" data-open-gate>להוסיף מפתח לצ'אט</button>
+          </div>
+        </section>
+
+        <div class="filters" role="group" aria-label="סינון מקומות">
+          <button type="button" class="filter" data-filter="all" aria-pressed="true">הכול</button>
+          <button type="button" class="filter" data-filter="food" aria-pressed="false">אוכל</button>
+          <button type="button" class="filter" data-filter="beach" aria-pressed="false">חופים</button>
+          <button type="button" class="filter" data-filter="culture" aria-pressed="false">תרבות</button>
+        </div>
+
+        <ul id="placeList" class="places"></ul>
+
+        <button type="button" class="change-keys" data-open-gate>החלפת מפתחות</button>
+      </div>
+    </aside>
+
+    <main class="map-area" aria-label="מפת תל אביב">
+      <div id="map"></div>
+      <div id="mapMessage" class="map-message" hidden>
+        <div class="notice">
+          <strong id="mapMessageTitle"></strong>
+          <p id="mapMessageText"></p>
+          <button type="button" class="btn btn-small" id="mapMessageButton" data-open-gate>להוסיף מפתח למפה</button>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <div id="offlineBanner" class="offline" role="alert" hidden>אין חיבור לאינטרנט. המפה והמדריך יחזרו לעבוד כשתתחברו.</div>
+
+  <div id="gate" class="gate" role="dialog" aria-modal="true" aria-labelledby="gateTitle" hidden>
+    <span class="sun gate-sun" aria-hidden="true"></span>
+    <form id="gateForm" class="gate-card" novalidate>
+      <h2 id="gateTitle">ברוכים הבאים</h2>
+      <p class="gate-lead">מדביקים שני מפתחות ומתחילים</p>
+
+      <div class="field field-map">
+        <label for="mapsKey">מפתח למפה</label>
+        <div class="field-row">
+          <input id="mapsKey" type="text" dir="ltr" autocomplete="off" spellcheck="false" aria-describedby="mapsError">
+          <a class="btn btn-get" href="https://developers.google.com/maps/demo-key" target="_blank" rel="noopener noreferrer">להביא מפתח</a>
+        </div>
+        <p class="field-error" id="mapsError" role="alert"></p>
+      </div>
+
+      <div class="field field-chat">
+        <label for="geminiKey">מפתח לצ'אט</label>
+        <div class="field-row">
+          <input id="geminiKey" type="text" dir="ltr" autocomplete="off" spellcheck="false" aria-describedby="geminiError">
+          <a class="btn btn-get" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">להביא מפתח</a>
+        </div>
+        <p class="field-error" id="geminiError" role="alert"></p>
+      </div>
+
+      <p class="field-error form-error" id="gateError" role="alert"></p>
+      <button type="submit" class="btn btn-start">מתחילים</button>
+      <button type="button" class="change-keys" id="gateClose" hidden>חזרה למפה בלי לשנות</button>
+      <p class="gate-note">המפתחות נשמרים רק בדפדפן הזה.</p>
+    </form>
+    <span class="waves gate-waves" aria-hidden="true"></span>
+  </div>
+
+</body>
+</html>

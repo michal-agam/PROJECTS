@@ -1,0 +1,399 @@
+/* ---------- צבעים ---------- */
+:root {
+  --ink: #2b2350;
+  --ink-soft: #5d5680;
+  --paper: #fbfaff;
+  --white: #ffffff;
+
+  --food: #ff9a9a;
+  --food-soft: #ffe3e3;
+  --beach: #6fdcd3;
+  --beach-soft: #dcf7f5;
+  --culture: #93b8ff;
+  --culture-soft: #e3ecff;
+  --selected: #ffd84d;
+  --selected-soft: #fff4c2;
+  --lilac: #d6c6ff;
+  --peach: #ffcfb0;
+  --error: #b3263e;
+
+  --display: "Karantina", "Arial Narrow", Arial, sans-serif;
+  --body: "Rubik", "Segoe UI", Arial, sans-serif;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+[hidden] { display: none !important; }
+
+body {
+  font-family: var(--body);
+  color: var(--ink);
+  background: var(--paper);
+  line-height: 1.55;
+}
+
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+
+.sr-only {
+  position: absolute;
+  width: 1px; height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ---------- מבנה: עמודה מימין, מפה משמאל ---------- */
+.app {
+  display: grid;
+  grid-template-columns: minmax(340px, 430px) 1fr;
+  height: 100vh;
+  height: 100dvh;
+}
+
+.panel {
+  overflow-y: auto;
+  background: var(--paper);
+  border-left: 3px solid var(--ink);
+  min-height: 0;
+}
+
+.map-area { position: relative; min-width: 0; min-height: 0; background: var(--beach-soft); }
+#map { position: absolute; inset: 0; }
+
+/* ---------- כותרת: שמיים, שמש וגלים ---------- */
+.sky {
+  position: relative;
+  overflow: hidden;
+  padding: 26px 24px 46px;
+  background: linear-gradient(165deg, var(--peach) 0%, #ffd9ec 45%, var(--lilac) 100%);
+}
+
+.sun {
+  position: absolute;
+  width: 92px; height: 92px;
+  border-radius: 50%;
+  background: var(--selected);
+  box-shadow: 0 0 0 14px rgb(255 216 77 / .35), 0 0 0 30px rgb(255 216 77 / .18);
+  left: 26px; bottom: 6px;
+  animation: sunrise 1.6s cubic-bezier(.2, .9, .3, 1.2) both;
+}
+
+.title {
+  position: relative;
+  font-family: var(--display);
+  font-size: clamp(3rem, 4.6vw, 3.9rem);
+  line-height: .9;
+  max-width: 7.6em;
+  text-wrap: balance;
+  background: linear-gradient(90deg, #2b2350, #6a3fb5, #b8336a, #0b6f8f, #2b2350);
+  background-size: 300% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: colorflow 12s linear infinite;
+}
+
+.lead { position: relative; margin-top: 12px; max-width: 17em; font-weight: 500; }
+
+.waves {
+  position: absolute;
+  inset-inline: 0;
+  bottom: -1px;
+  height: 30px;
+  animation: tide 9s linear infinite;
+  /* השכבה הראשונה היא העליונה: גל לבן מעל גל טורקיז */
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='90' height='30' viewBox='0 0 90 30'%3E%3Cpath d='M0 20q22.500-11 45 0t45 0V30H0z' fill='%23fbfaff'/%3E%3C/svg%3E") repeat-x 0 0,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='30' viewBox='0 0 120 30'%3E%3Cpath d='M0 12q30-14 60 0t60 0V30H0z' fill='%236fdcd3'/%3E%3C/svg%3E") repeat-x 0 0;
+}
+
+.panel-body { padding: 16px 20px 24px; }
+
+/* ---------- התשובה של המדריך ---------- */
+.answer {
+  border-right: 8px solid var(--selected);
+  background: var(--white);
+  border-radius: 6px 20px 20px 6px;
+  padding: 14px 16px;
+  min-height: 76px;
+  box-shadow: 0 6px 20px rgb(43 35 80 / .09);
+  white-space: pre-line;
+}
+.answer.is-loading { color: var(--ink-soft); animation: breathe 1.2s ease-in-out infinite; }
+.answer.is-error { border-right-color: var(--error); background: var(--food-soft); }
+.answer.is-fresh { animation: pop .45s cubic-bezier(.2, .9, .3, 1.4); }
+
+/* ---------- שורת שאלה ---------- */
+.ask { display: flex; gap: 8px; margin-top: 14px; }
+
+.ask input,
+.field input {
+  flex: 1;
+  min-width: 0;
+  border: 2px solid var(--ink);
+  border-radius: 14px;
+  background: var(--white);
+  padding: 10px 14px;
+}
+.ask input:focus, .field input:focus { outline: 4px solid var(--lilac); outline-offset: 0; }
+
+/* ---------- כפתורי "מדבקה" שנלחצים ---------- */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid var(--ink);
+  border-radius: 14px;
+  padding: 9px 20px;
+  font-weight: 700;
+  text-decoration: none;
+  color: var(--ink);
+  white-space: nowrap;
+  box-shadow: 0 4px 0 var(--ink);
+  transition: transform .12s, box-shadow .12s;
+}
+.btn:hover { transform: translateY(-2px) rotate(-1.5deg); box-shadow: 0 6px 0 var(--ink); }
+.btn:active { transform: translateY(4px); box-shadow: 0 0 0 var(--ink); }
+.btn:disabled { opacity: .55; cursor: wait; transform: none; box-shadow: 0 4px 0 var(--ink); }
+
+.btn-ask { background: linear-gradient(135deg, var(--selected), var(--peach), #ffb3d4); }
+.btn-small { background: var(--selected); margin-top: 12px; }
+
+/* ---------- הצעות לשאלות ---------- */
+.ideas { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 14px; }
+
+.idea {
+  border: 0;
+  border-radius: 999px;
+  padding: 5px 12px;
+  font-size: .82rem;
+  background: var(--lilac);
+  transition: transform .15s;
+}
+.idea:nth-child(2) { background: var(--beach-soft); }
+.idea:nth-child(3) { background: var(--culture-soft); }
+.idea:nth-child(4) { background: #ffe6f2; }
+.idea:nth-child(5) { background: var(--peach); }
+.idea:hover { transform: scale(1.06) rotate(1.5deg); }
+.idea:disabled { opacity: .5; cursor: wait; }
+
+/* ---------- סינון ---------- */
+.filters { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 22px 0 14px; }
+
+.filter {
+  --c: var(--lilac);
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  background: var(--white);
+  padding: 7px 4px;
+  font-weight: 700;
+  box-shadow: inset 0 -5px 0 var(--c);
+  transition: background .2s, transform .15s;
+}
+.filter:hover { transform: translateY(-2px); }
+.filter[aria-pressed="true"] { background: var(--c); box-shadow: 0 4px 0 var(--ink); }
+.filter[data-filter="food"] { --c: var(--food); }
+.filter[data-filter="beach"] { --c: var(--beach); }
+.filter[data-filter="culture"] { --c: var(--culture); }
+
+/* ---------- קטגוריות ---------- */
+.cat-food { --c: var(--food); --c-soft: var(--food-soft); }
+.cat-beach { --c: var(--beach); --c-soft: var(--beach-soft); }
+.cat-culture { --c: var(--culture); --c-soft: var(--culture-soft); }
+
+/* ---------- רשימת המקומות ---------- */
+.places { list-style: none; display: grid; gap: 8px; }
+
+.place {
+  display: block;
+  width: 100%;
+  text-align: right;
+  border: 2px solid transparent;
+  border-right: 10px solid var(--c);
+  border-radius: 8px 16px 16px 8px;
+  background: var(--c-soft);
+  padding: 9px 14px;
+  transition: transform .15s, background .2s;
+}
+.place:hover { transform: translateX(-4px); }
+.place-name { display: block; font-weight: 700; }
+.place-en { display: block; font-size: .82rem; color: var(--ink-soft); text-align: right; }
+.place-more { display: none; margin-top: 6px; font-size: .9rem; }
+
+.place[aria-current="true"] {
+  background: var(--selected);
+  border-color: var(--ink);
+  border-right-color: var(--ink);
+}
+.place[aria-current="true"] .place-en { color: var(--ink); }
+.place[aria-current="true"] .place-more { display: block; }
+
+.change-keys {
+  display: block;
+  margin: 22px auto 0;
+  border: 0;
+  background: none;
+  font-size: .85rem;
+  color: var(--ink-soft);
+  text-decoration: underline;
+}
+
+/* ---------- סמני המפה: שלטים ---------- */
+.sign {
+  position: relative;
+  background: var(--c);
+  color: var(--ink);
+  border: 2px solid var(--ink);
+  border-radius: 9px;
+  padding: 3px 9px;
+  font: 700 13px/1.4 var(--body);
+  white-space: nowrap;
+  box-shadow: 0 3px 8px rgb(43 35 80 / .3);
+  cursor: pointer;
+  transition: transform .2s cubic-bezier(.2, .9, .3, 1.6), background .2s;
+}
+.sign::after {
+  content: "";
+  position: absolute;
+  left: 50%; bottom: -7px;
+  width: 10px; height: 10px;
+  background: inherit;
+  border: solid var(--ink);
+  border-width: 0 2px 2px 0;
+  transform: translateX(-50%) rotate(45deg);
+}
+.sign:hover { transform: scale(1.1); }
+.sign.is-selected { background: var(--selected); transform: scale(1.3) translateY(-3px); }
+
+/* ---------- חלונית על המפה ---------- */
+.popup { font-family: var(--body); color: var(--ink); max-width: 230px; padding: 0 2px 6px; text-align: right; }
+.popup h3 { font-size: 1.05rem; line-height: 1.3; }
+.popup p { margin-top: 6px; font-size: .9rem; }
+.popup .kids { display: inline-block; background: var(--c-soft); border-radius: 999px; padding: 3px 11px; font-weight: 500; }
+
+/* ---------- הודעות ---------- */
+.notice {
+  background: var(--white);
+  border: 2px solid var(--ink);
+  border-radius: 18px;
+  padding: 18px;
+  box-shadow: 6px 6px 0 var(--lilac);
+}
+.notice strong { display: block; font-size: 1.15rem; margin-bottom: 4px; }
+
+.map-message {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  overflow: auto;
+  background: linear-gradient(160deg, var(--culture-soft), var(--beach-soft));
+}
+.map-message .notice { max-width: 360px; text-align: center; }
+
+.offline {
+  position: fixed;
+  z-index: 30;
+  top: 12px; left: 50%;
+  transform: translateX(-50%);
+  width: min(92vw, 520px);
+  background: var(--food);
+  border: 2px solid var(--ink);
+  border-radius: 14px;
+  padding: 10px 16px;
+  text-align: center;
+  font-weight: 700;
+}
+
+/* ---------- מסך הפתיחה ---------- */
+.gate {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  overflow-y: auto;
+  padding: 28px 16px 70px;
+  background: linear-gradient(170deg, #ffd8bd 0%, #ffd9ec 35%, var(--lilac) 68%, var(--culture) 100%);
+}
+
+.gate-card {
+  position: relative;
+  z-index: 1;
+  margin: auto;
+  width: min(100%, 540px);
+  background: var(--white);
+  border: 3px solid var(--ink);
+  border-radius: 34px 34px 18px 18px;
+  padding: 26px clamp(18px, 5vw, 36px) 22px;
+  box-shadow: 10px 10px 0 var(--ink);
+  animation: pop .6s cubic-bezier(.2, .9, .3, 1.3) both;
+}
+
+.gate h2 {
+  font-family: var(--display);
+  font-size: clamp(3.6rem, 13vw, 5.6rem);
+  line-height: .95;
+  text-align: center;
+}
+.gate-lead { text-align: center; font-size: 1.1rem; font-weight: 500; margin-bottom: 20px; }
+
+.field { margin-top: 14px; border-radius: 20px; padding: 12px 14px; }
+.field-map { background: var(--beach-soft); }
+.field-chat { background: var(--culture-soft); }
+.field label { display: block; font-weight: 700; margin-bottom: 6px; }
+.field-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.field input { flex-basis: 180px; }
+.btn-get { background: var(--white); font-size: .9rem; }
+
+.field-error { color: var(--error); font-weight: 500; font-size: .92rem; margin-top: 8px; }
+.field-error:empty { display: none; }
+.form-error { text-align: center; }
+
+.btn-start {
+  width: 100%;
+  margin-top: 22px;
+  padding: 8px;
+  font-family: var(--display);
+  font-size: 2.4rem;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--food), var(--selected), var(--beach), var(--culture), var(--food));
+  background-size: 300% 100%;
+  animation: colorflow 8s linear infinite;
+}
+.gate .change-keys { margin-top: 16px; }
+.gate-note { text-align: center; font-size: .8rem; color: var(--ink-soft); margin-top: 10px; }
+
+.gate-sun { position: fixed; left: 9vw; bottom: 34px; width: 170px; height: 170px; }
+.gate-waves { position: fixed; height: 60px; background-size: 180px 60px, 240px 60px; }
+
+/* ---------- אנימציות ---------- */
+@keyframes colorflow { to { background-position: -300% 0; } }
+@keyframes tide { to { background-position: 360px 0, 480px 0; } }
+@keyframes sunrise { from { transform: translateY(110px) scale(.6); } }
+@keyframes pop { from { transform: scale(.94); opacity: .3; } }
+@keyframes breathe { 50% { opacity: .55; } }
+
+/* ---------- טלפון: מפה למעלה, עמודה מתחתיה ---------- */
+@media (max-width: 760px) {
+  .app { display: flex; flex-direction: column; height: auto; }
+  .map-area {
+    order: -1;
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    height: 44vh;
+    height: 44dvh;
+    border-bottom: 3px solid var(--ink);
+  }
+  .panel { overflow: visible; border-left: 0; }
+  .map-message { padding: 10px; }
+  .map-message .notice { padding: 12px; font-size: .9rem; }
+  .gate-sun { width: 90px; height: 90px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
