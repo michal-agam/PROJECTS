@@ -571,6 +571,13 @@ button { cursor: pointer; }
 
 .btn-locate { width: 100%; margin-top: 10px; background: var(--beach); }
 
+/* ---------- לוגו: קנגורו שקופץ על הגלובוס ---------- */
+.sky .logo { position: absolute; left: 14px; bottom: 16px; width: 118px; height: 118px; }
+.sky .title, .sky .tagline, .sky .lead { margin-right: 0; margin-left: 110px; }
+.gate-logo { display: block; width: 130px; height: 130px; margin: -8px auto 4px; }
+.logo .roo { transform-origin: 90px 90px; animation: hop 1.8s ease-in-out infinite; }
+@keyframes hop { 0%, 55%, 100% { transform: translateY(0); } 30% { transform: translateY(-14px) rotate(-6deg); } 65% { transform: translateY(2px); } }
+
 /* ---------- אנימציות ---------- */
 @keyframes colorflow { to { background-position: -300% 0; } }
 @keyframes tide { to { background-position: 360px 0, 480px 0; } }
