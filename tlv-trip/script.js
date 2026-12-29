@@ -33,7 +33,10 @@
   var TEL_AVIV = { city: "תל אביב", country: "ישראל", lat: 32.078, lng: 34.776 };
   var TEL_AVIV_PLACES = PLACES.slice();
   var QUICK = ["תל אביב", "ירושלים", "חיפה", "עכו", "אילת"];
-  var here = TEL_AVIV;
+  var here = { city: "", country: "", lat: null, lng: null };  // עדיין לא ידוע איפה
+  var locateRun = 0;
+  var meMarker = null;
+  PLACES = [];
 
   var STORE_MAPS = "tlvGuide.mapsKey";
   var STORE_GEMINI = "tlvGuide.geminiKey";
@@ -313,8 +316,8 @@
       var markerLibrary = await google.maps.importLibrary("marker");
 
       map = new mapsLibrary.Map($("map"), {
-        center: { lat: here.lat, lng: here.lng },
-        zoom: 13,
+        center: here.lat === null ? { lat: 20, lng: 10 } : { lat: here.lat, lng: here.lng },
+        zoom: here.lat === null ? 2 : 13,
         mapId: "DEMO_MAP_ID",
         gestureHandling: "greedy",
         mapTypeControl: false,
@@ -324,6 +327,7 @@
       markerClass = markerLibrary.AdvancedMarkerElement;
 
       buildMarkers();
+      showMe();
 
       walkLine = new mapsLibrary.Polyline({ strokeColor: "#6a3fb5", strokeWeight: 5, strokeOpacity: 0.85 });
       routeLine = new mapsLibrary.Polyline({ strokeColor: "#2b2350", strokeWeight: 4, strokeOpacity: 0.8 });
@@ -553,6 +557,7 @@
 
   async function goToCity(city, country) {
     if (busy || !city) return false;
+    locateRun++;
     setBusy(true);
     $("whereStatus").textContent = "✈️ טסים ל" + city + "…";
     try {
@@ -609,6 +614,7 @@
       event.preventDefault();
       var term = $("find").value.trim();
       if (!term || busy) return;
+      if (!here.city) { $("whereStatus").textContent = "קודם בחרו עיר או לחצו על \"המיקום שלי\"."; return; }
       if (!geminiKey) { $("whereStatus").textContent = "לחיפוש צריך מפתח לצ'אט."; return; }
       setBusy(true);
       $("whereStatus").textContent = "🔎 מחפש…";
@@ -631,6 +637,72 @@
       }
     });
   }
+
+  /* ---------- המיקום הנוכחי ---------- */
+  function showMe() {
+    if (!map || !here.me) return;
+    if (meMarker) meMarker.map = null;
+    meMarker = new markerClass({ map: map, position: here.me, title: "אתם כאן", zIndex: 1500,
+      content: element("div", "sign is-selected", "📍 אתם כאן") });
+  }
+
+  function currentPosition() {
+    return new Promise(function (resolve, reject) {
+      if (!navigator.geolocation) { reject({ code: 0 }); return; }
+      navigator.geolocation.getCurrentPosition(resolve, reject, { timeout: 15000, maximumAge: 600000 });
+    });
+  }
+
+  async function locate() {
+    var run = ++locateRun;
+    var status = $("whereStatus");
+    status.textContent = "📍 מאתר אתכם…";
+    var position;
+    try {
+      position = await currentPosition();
+    } catch (error) {
+      if (run === locateRun) status.textContent = error.code === 1
+        ? "אין הרשאה למיקום. אפשרו אותה בסמל שליד שורת הכתובת, או בחרו עיר."
+        : "לא הצלחנו לאתר אתכם. בחרו עיר.";
+      return;
+    }
+    // בערך קילומטר דיוק: מספיק לעיר ולמזג אוויר
+    var lat = Math.round(position.coords.latitude * 100) / 100;
+    var lng = Math.round(position.coords.longitude * 100) / 100;
+    var city = "", country = "";
+    try {
+      var response = await fetch("https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=" + lat + "&longitude=" + lng + "&localityLanguage=he");
+      var data = await response.json();
+      city = String(data.city || data.locality || data.principalSubdivision || "");
+      country = String(data.countryName || "");
+    } catch (error) {
+      console.error(error);
+    }
+    if (run !== locateRun) return;
+    if (city.indexOf("תל אביב") === 0) city = TEL_AVIV.city;
+
+    var where = { city: city || "המיקום שלכם", country: country, lat: lat, lng: lng, me: { lat: lat, lng: lng } };
+    setPlaces(where, []);
+    showMe();
+    if (Array.prototype.some.call($("country").options, function (o) { return o.value === country; })) $("country").value = country;
+    $("city").value = city;
+    if (!city || busy) return;
+
+    setBusy(true);
+    status.textContent = "מחפש מקומות ב" + city + "…";
+    try {
+      var found = await fetchCity(city, country);
+      if (run !== locateRun) return;
+      setPlaces(where, found.places);
+      showMe();
+    } catch (error) {
+      if (run === locateRun) status.textContent = errorText(error);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  $("locate").addEventListener("click", function () { if (!busy) locate(); });
 
   /* ---------- מזג אוויר ושעה ---------- */
   var weather = null;     // התחזית של העיר הנוכחית
@@ -667,6 +739,10 @@
 
   function showNow() {
     var w = conditions();
+    if (here.lat === null) {
+      $("nowText").textContent = w.rain ? "🌧️ גשם (בדיקה)" : "📍 איפה אתם? אפשרו מיקום או בחרו עיר";
+      return;
+    }
     $("nowText").textContent = w.known
       ? w.icon + " " + w.temp + "°, " + w.sky + " | 🕒 " + localTime() + " ב" + here.city
       : (w.rain ? "🌧️ גשם (בדיקה)" : "אין כרגע נתוני מזג אוויר ל" + here.city);
@@ -702,6 +778,11 @@
   async function loadWeather() {
     var city = here;
     $("weatherRetry").hidden = true;
+    if (city.lat === null) {
+      $("weatherText").textContent = "אפשרו מיקום או בחרו עיר כדי לראות תחזית.";
+      showNow();
+      return;
+    }
     try {
       var response = await fetch("https://api.open-meteo.com/v1/forecast?latitude=" + city.lat + "&longitude=" + city.lng +
         "&current=temperature_2m,precipitation,weather_code,wind_speed_10m,is_day" +
@@ -744,7 +825,7 @@
 
   function chatPrompt() {
     return "אתה מדריך טיולים עולמי, חביב ושנון. ענה בעברית.\n" +
-      "העיר שעל המפה: " + here.city + ", " + here.country + ". " + weatherPrompt() + "\n" +
+      "העיר שעל המפה: " + (here.city ? here.city + ", " + here.country : "עדיין לא נבחרה, בחר עיר לפי השאלה") + ". " + weatherPrompt() + "\n" +
       "המלץ על מקום אמיתי אחד. אם השאלה מתאימה לעיר אחרת (למשל \"סופ\"ש רומנטי בצפון\"), בחר עיר והסבר למה דווקא שם.\n" +
       "בתשובה ציין איך מזג האוויר והשעה השפיעו על הבחירה. אל תמציא מחירים או שעות פתיחה.\n" +
       "החזר רק JSON: {\"reply\":{\"answer\":\"עד שלושה משפטים\",\"city\":\"שם העיר בעברית\",\"country\":\"המדינה\",\"place\":" + PLACE_JSON + "}}\n" +
@@ -1436,6 +1517,7 @@
     openGate();
     return;
   }
+  locate();
 
   if (mapsKey) {
     loadMap();

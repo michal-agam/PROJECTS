@@ -569,6 +569,8 @@ button { cursor: pointer; }
 .cat-fun { --c: #ffb3d4; --c-soft: #ffe8f2; }
 .plan-dialog { max-height: 92vh; }
 
+.btn-locate { width: 100%; margin-top: 10px; background: var(--beach); }
+
 /* ---------- אנימציות ---------- */
 @keyframes colorflow { to { background-position: -300% 0; } }
 @keyframes tide { to { background-position: 360px 0, 480px 0; } }
