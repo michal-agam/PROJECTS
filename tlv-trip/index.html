@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>מדריך טיולים חכם לתל אביב</title>
+  <title>Globeroo, המדריך שקופץ איתך לכל מקום</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%23FFD84D'/%3E%3Cpath d='M3 20q6-5 13 0t13 0q-3 10-13 10T3 20z' fill='%235ED6CF'/%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -15,26 +15,66 @@
 
   <div id="app" class="app">
 
-    <aside class="panel">
+    <aside class="panel" id="panel">
       <header class="sky">
         <span class="sun" aria-hidden="true"></span>
-        <h1 class="title">מדריך טיולים חכם לתל אביב</h1>
+        <h1 class="title" dir="ltr">Globeroo</h1>
+        <p class="tagline">המדריך שקופץ איתך לכל מקום</p>
         <p class="lead">בחרו מקום או שאלו את המדריך, והמפה תגיע אליו.</p>
         <span class="waves" aria-hidden="true"></span>
       </header>
 
       <div class="panel-body">
+        <div class="now-bar">
+          <p id="nowText" aria-live="polite">בודקים את השמיים…</p>
+          <label class="rain"><input type="checkbox" id="rainToggle"><span>מה אם יורד גשם?</span></label>
+        </div>
+
+        <section class="where" aria-label="לאן נוסעים">
+          <form id="whereForm" class="where-form">
+            <label class="sr-only" for="country">מדינה</label>
+            <select id="country"></select>
+            <label class="sr-only" for="city">עיר</label>
+            <input id="city" type="text" maxlength="60" placeholder="עיר" autocomplete="off">
+            <button type="submit" class="btn btn-go">יאללה</button>
+          </form>
+          <div id="quickCities" class="quick" role="group" aria-label="ערים בישראל"></div>
+          <form id="findForm" class="where-form">
+            <label class="sr-only" for="find">חיפוש מקומות בעיר</label>
+            <input id="find" type="text" maxlength="80" placeholder="חפשו בעיר: גלידה, פארק מים, תצפית…">
+            <button type="submit" class="btn btn-go">חיפוש</button>
+          </form>
+          <p id="whereStatus" class="where-status" role="status"></p>
+        </section>
+
+        <section class="weather" aria-label="מזג האוויר בתל אביב">
+          <div class="weather-head">
+            <h2 id="weatherTitle">מזג האוויר היום</h2>
+            <label class="sr-only" for="weatherDate">בחירת תאריך</label>
+            <input type="date" id="weatherDate" disabled>
+          </div>
+          <div class="weather-body" aria-live="polite">
+            <span id="weatherIcon" class="weather-icon" aria-hidden="true">⛅</span>
+            <p id="weatherText">בודקים מה קורה בשמיים…</p>
+          </div>
+          <button type="button" id="weatherRetry" class="change-keys" hidden>לנסות שוב</button>
+        </section>
+
         <section class="chat" aria-label="המדריך">
           <div id="chatLive">
             <div class="answer" id="answerBox" aria-live="polite">
-              <p id="answerText">אהלן! אני המדריך. שאלו אותי לאן ללכת. אני מכיר 12 מקומות, ואף אחד מהם לא משלם לי.</p>
+              <p id="answerText">אהלן! אני המדריך. שאלו אותי לאן ללכת. בכל מקום בעולם, ואף אחד לא משלם לי.</p>
             </div>
 
             <form id="askForm" class="ask">
               <label class="sr-only" for="question">השאלה שלכם למדריך</label>
               <input id="question" type="text" maxlength="300" autocomplete="off" placeholder="מה בא לכם היום?">
               <button type="submit" id="askButton" class="btn btn-ask">שאלו</button>
+              <button type="button" id="micButton" class="btn btn-mic" aria-label="שאלה בקול" title="שאלה בקול">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
+              </button>
             </form>
+            <p id="voiceStatus" class="voice-status" role="status" hidden></p>
 
             <div class="ideas" id="ideas" aria-label="שאלות לדוגמה">
               <button type="button" class="idea">אני רעב כמו חתול ליד דוכן דגים 🐈</button>
@@ -42,6 +82,22 @@
               <button type="button" class="idea">תרבות, ושיהיה מזגן חזק 🥶</button>
               <button type="button" class="idea">ואם יורד גשם? ☔</button>
               <button type="button" class="idea">ההורים באו לביקור. הצילו 😅</button>
+            </div>
+
+            <button type="button" id="planOpen" class="btn btn-plan">תכנון טיול</button>
+
+            <button type="button" id="photoOpen" class="btn btn-photo">זיהוי מתמונה</button>
+            <input type="file" id="photoInput" accept="image/*" hidden>
+            <p class="photo-note">תמונה של מקום, בלי אנשים. היא נשלחת ל-Google לזיהוי.</p>
+
+            <div id="photoCard" class="photo-card" hidden>
+              <img id="photoPreview" alt="התמונה שבחרתם">
+              <div aria-live="polite">
+                <strong id="photoName"></strong>
+                <p id="photoText"></p>
+                <p id="photoSure" class="photo-sure"></p>
+              </div>
+              <button type="button" id="photoClose" class="change-keys">הסרת התמונה</button>
             </div>
           </div>
 
@@ -52,12 +108,20 @@
           </div>
         </section>
 
-        <div class="filters" role="group" aria-label="סינון מקומות">
-          <button type="button" class="filter" data-filter="all" aria-pressed="true">הכול</button>
-          <button type="button" class="filter" data-filter="food" aria-pressed="false">אוכל</button>
-          <button type="button" class="filter" data-filter="beach" aria-pressed="false">חופים</button>
-          <button type="button" class="filter" data-filter="culture" aria-pressed="false">תרבות</button>
-        </div>
+        <section id="planView" class="plan-view" aria-label="לוח הזמנים" hidden>
+          <div id="dayButtons" class="days" role="group" aria-label="בחירת יום"></div>
+          <ol id="stopList" class="stops"></ol>
+          <button type="button" id="planClose" class="change-keys">סגירת התכנון</button>
+        </section>
+
+        <div id="filters" class="filters" role="group" aria-label="סינון מקומות"></div>
+
+        <section id="routeBox" class="route-box" aria-label="המסלול שלי" hidden>
+          <p id="routeInfo" aria-live="polite"></p>
+          <ol id="routeLegs"></ol>
+          <button type="button" id="routeGo" class="btn btn-ask">חישוב מסלול</button>
+          <button type="button" id="routeClear" class="change-keys">ניקוי המסלול</button>
+        </section>
 
         <ul id="placeList" class="places"></ul>
 
@@ -65,7 +129,7 @@
       </div>
     </aside>
 
-    <main class="map-area" aria-label="מפת תל אביב">
+    <main class="map-area" aria-label="מפה">
       <div id="map"></div>
       <div id="mapMessage" class="map-message" hidden>
         <div class="notice">
@@ -75,7 +139,44 @@
         </div>
       </div>
     </main>
+
+    <div id="resizer" class="resizer" role="separator" aria-orientation="vertical" aria-controls="panel" aria-label="שינוי רוחב העמודה" tabindex="0" title="גררו כדי להרחיב או להקטין"></div>
+    <button type="button" id="panelToggle" class="panel-toggle" aria-controls="panel" aria-expanded="true" aria-label="סגירת העמודה" title="סגירת העמודה">
+      <svg class="icon-close" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
+      <svg class="icon-open" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+    </button>
   </div>
+
+  <dialog id="planDialog" class="plan-dialog" aria-labelledby="planTitle">
+    <form id="planForm">
+      <h2 id="planTitle">תכנון טיול</h2>
+
+      <label class="plan-text" for="planDest">לאן? אפשר כמה ערים ומדינות</label>
+      <input id="planDest" type="text" maxlength="200" required placeholder="רומא, פירנצה ואז ניס">
+
+      <div class="dates">
+        <label>מתאריך<input type="date" id="planFrom" required></label>
+        <label>עד תאריך<input type="date" id="planTo" required></label>
+      </div>
+
+      <fieldset>
+        <legend>תקציב</legend>
+        <label><input type="radio" name="budget" value="נמוך"><span>נמוך</span></label>
+        <label><input type="radio" name="budget" value="בינוני" checked><span>בינוני</span></label>
+        <label><input type="radio" name="budget" value="גבוה"><span>גבוה</span></label>
+      </fieldset>
+
+      <label class="plan-text" for="planWho">מי מגיע?</label>
+      <input id="planWho" type="text" maxlength="120" required placeholder="זוג, שני ילדים וסבתא אחת נמרצת">
+
+      <label class="plan-text" for="planWishes">מה חשוב לכם?</label>
+      <textarea id="planWishes" rows="3" maxlength="300" placeholder="ים בבוקר, אוכל טוב, ובלי ללכת יותר מדי"></textarea>
+
+      <p id="planStatus" class="plan-status" role="status"></p>
+      <button type="submit" id="planSubmit" class="btn btn-ask">תבנו לי לו"ז</button>
+      <button type="button" id="planCancel" class="change-keys">ביטול</button>
+    </form>
+  </dialog>
 
   <div id="offlineBanner" class="offline" role="alert" hidden>אין חיבור לאינטרנט. המפה והמדריך יחזרו לעבוד כשתתחברו.</div>
 
