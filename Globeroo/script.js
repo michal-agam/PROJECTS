@@ -50,6 +50,7 @@
   var mapsKey = readKey(STORE_MAPS);
   var geminiKey = readKey(STORE_GEMINI);
 
+  var serverKeys = false;  // המפתחות בשרת, והמבקר לא מתבקש להביא כלום
   var map = null;
   var infoWindow = null;
   var markers = {};
@@ -88,6 +89,7 @@
 
   /* ---------- מסך הפתיחה ---------- */
   function openGate() {
+    if (serverKeys) return;
     if (gate.hidden) {
       mapsInput.value = mapsKey;
       geminiInput.value = geminiKey;
@@ -104,6 +106,7 @@
   }
 
   function rejectKey(which) {
+    if (serverKeys) return;
     openGate();
     var errorId = which === "maps" ? "mapsError" : "geminiError";
     $(errorId).textContent = which === "maps"
@@ -404,7 +407,7 @@
 
   // Google קוראת לפונקציה הזו כשהמפתח למפה נדחה
   window.gm_authFailure = function () {
-    showMapMessage("המפתח למפה נדחה", "צריך להדביק מפתח תקין כדי לראות את המפה.", "החלפת המפתח למפה");
+    showMapMessage("המפה לא זמינה כרגע", serverKeys ? "נסו שוב מאוחר יותר." : "צריך להדביק מפתח תקין כדי לראות את המפה.", "החלפת המפתח למפה");
     rejectKey("maps");
   };
 
@@ -501,10 +504,10 @@
     var timer = setTimeout(function () { controller.abort(); }, 45000);
     try {
       var response = await fetch(
-        "https://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent",
+        geminiUrl(model),
         {
           method: "POST",
-          headers: { "Content-Type": "application/json", "x-goog-api-key": geminiKey },
+          headers: geminiHeaders(),
           body: JSON.stringify({
             systemInstruction: { parts: [{ text: instruction }] },
             contents: contents,
@@ -518,6 +521,17 @@
     } finally {
       clearTimeout(timer);
     }
+  }
+
+  function geminiUrl(model) {
+    if (serverKeys) return "/api/gemini?model=" + encodeURIComponent(model);
+    return "https://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent";
+  }
+
+  function geminiHeaders() {
+    var headers = { "Content-Type": "application/json" };
+    if (!serverKeys) headers["x-goog-api-key"] = geminiKey;
+    return headers;
   }
 
   function showAnswer(text, kind) {
@@ -1508,10 +1522,10 @@
       var audio = null;
       for (var i = 0; i < models.length && !audio; i++) {
         var response = await fetch(
-          "https://generativelanguage.googleapis.com/v1beta/models/" + models[i] + ":generateContent",
+          geminiUrl(models[i]),
           {
             method: "POST",
-            headers: { "Content-Type": "application/json", "x-goog-api-key": geminiKey },
+            headers: geminiHeaders(),
             body: JSON.stringify({
               contents: [{ role: "user", parts: [{ text: text }] }],
               generationConfig: {
@@ -1611,20 +1625,38 @@
   loadWeather();
   updateOnline();
 
-  if (!mapsKey && !geminiKey) {
-    openGate();
-    return;
+  // באתר המפתחות מגיעים מהשרת. ב-Live Server אין שרת, ולכן נשאר מסך המפתחות
+  async function useServerKeys() {
+    try {
+      var response = await fetch("/api/config");
+      if (!response.ok) return;
+      var config = await response.json();
+      if (!config.mapsKey || !config.gemini) return;
+      serverKeys = true;
+      mapsKey = config.mapsKey;
+      geminiKey = "server";
+      document.querySelectorAll("[data-open-gate]").forEach(function (b) { b.hidden = true; });
+    } catch (e) { /* אין שרת */ }
   }
-  locate();
 
-  if (mapsKey) {
-    loadMap();
-  } else {
-    showMapMessage("חסר מפתח למפה", "הצ'אט והרשימה עובדים. כדי לראות את המפה צריך להדביק גם מפתח למפה.", "להוסיף מפתח למפה");
+  function start() {
+    if (!mapsKey && !geminiKey) {
+      openGate();
+      return;
+    }
+    locate();
+
+    if (mapsKey) {
+      loadMap();
+    } else {
+      showMapMessage("חסר מפתח למפה", "הצ'אט והרשימה עובדים. כדי לראות את המפה צריך להדביק גם מפתח למפה.", "להוסיף מפתח למפה");
+    }
+
+    if (!geminiKey) {
+      $("chatLive").hidden = true;
+      $("chatMissing").hidden = false;
+    }
   }
 
-  if (!geminiKey) {
-    $("chatLive").hidden = true;
-    $("chatMissing").hidden = false;
-  }
+  useServerKeys().then(start);
 })();
