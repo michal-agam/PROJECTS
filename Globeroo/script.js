@@ -1,42 +1,13 @@
 (function () {
   "use strict";
 
-  /* ---------- 12 המקומות ---------- */
-  var PLACES = [
-    { id: "port", name: "נמל תל אביב", en: "Tel Aviv Port", sign: "הנמל", cat: "food", lat: 32.0965, lng: 34.7733,
-      about: "טיילת עץ רחבה מול הים, עם מסעדות, קפה ורוח טובה.", kids: "מתאים לילדים" },
-    { id: "sarona", name: "שרונה מרקט", en: "Sarona Market", sign: "שרונה", cat: "food", lat: 32.0715, lng: 34.7868,
-      about: "שוק אוכל מקורה וממוזג, ליד בתי המושבה הגרמנית המשוחזרים.", kids: "מתאים לילדים" },
-    { id: "carmel", name: "שוק הכרמל", en: "Carmel Market", sign: "שוק הכרמל", cat: "food", lat: 32.0687, lng: 34.7690,
-      about: "השוק הכי מוכר בעיר: צבעים, צעקות, פירות ואוכל רחוב.", kids: "מתאים לילדים, אבל צפוף ופחות נוח עם עגלה" },
-    { id: "levinsky", name: "שוק לוינסקי", en: "Levinsky Market", sign: "לוינסקי", cat: "food", lat: 32.0602, lng: 34.7726,
-      about: "תבלינים, בורקס ומעדנים בלב שכונת פלורנטין.", kids: "מתאים לילדים" },
-    { id: "metzitzim", name: "חוף מציצים", en: "Metzitzim Beach", sign: "מציצים", cat: "beach", lat: 32.0936, lng: 34.7710,
-      about: "חוף קטן ונינוח ליד הנמל, עם מים רדודים יחסית ומתקני משחק.", kids: "מתאים לילדים" },
-    { id: "gordon", name: "חוף גורדון", en: "Gordon Beach", sign: "גורדון", cat: "beach", lat: 32.0828, lng: 34.7675,
-      about: "חוף מרכזי ותוסס, ליד המרינה ובריכת מי הים.", kids: "מתאים לילדים" },
-    { id: "frishman", name: "חוף פרישמן", en: "Frishman Beach", sign: "פרישמן", cat: "beach", lat: 32.0803, lng: 34.7669,
-      about: "חול, שמשיות ומשחקי מטקות ממש בסוף רחוב פרישמן.", kids: "מתאים לילדים" },
-    { id: "jerusalem", name: "חוף ירושלים", en: "Jerusalem Beach", sign: "ירושלים", cat: "beach", lat: 32.0739, lng: 34.7642,
-      about: "חוף רחב וקרוב למרכז, נוח לשקיעה אחרי יום בעיר.", kids: "מתאים לילדים" },
-    { id: "museum", name: "מוזיאון תל אביב לאמנות", en: "Tel Aviv Museum of Art", sign: "מוזיאון תל אביב", cat: "culture", lat: 32.0773, lng: 34.7869,
-      about: "אמנות ישראלית ובינלאומית בבניין שהוא בעצמו יצירה.", kids: "מתאים לילדים, יש גם פעילויות למשפחות" },
-    { id: "habima", name: "תיאטרון הבימה", en: "Habima Theatre", sign: "הבימה", cat: "culture", lat: 32.0725, lng: 34.7793,
-      about: "התיאטרון הלאומי, מול כיכר עם גן שקוע ונעים.", kids: "תלוי בהצגה, כדאי לבדוק מראש" },
-    { id: "eretz", name: "מוזיאון ארץ ישראל", en: "Eretz Israel Museum", sign: "ארץ ישראל", cat: "culture", lat: 32.1028, lng: 34.7956,
-      about: "ביתנים של ארכיאולוגיה ותרבות, גנים ופלנטריום ברמת אביב.", kids: "מתאים לילדים" },
-    { id: "clock", name: "מגדל השעון ביפו", en: "Jaffa Clock Tower", sign: "מגדל השעון", cat: "culture", lat: 32.0556, lng: 34.7566,
-      about: "מגדל מתחילת המאה ה-20, ונקודת פתיחה מצוינת לטיול ביפו העתיקה.", kids: "מתאים לילדים" }
-  ];
+  var PLACES = [];   // המקומות של העיר הנוכחית, נטענים מ-Gemini
 
   var CATEGORY_NAMES = { food: "אוכל", beach: "חופים", culture: "תרבות", nature: "טבע", attraction: "אטרקציות", fun: "בילוי וקניות" };
-  var TEL_AVIV = { city: "תל אביב", country: "ישראל", lat: 32.078, lng: 34.776 };
-  var TEL_AVIV_PLACES = PLACES.slice();
   var QUICK = ["תל אביב", "ירושלים", "חיפה", "עכו", "אילת"];
   var here = { city: "", country: "", lat: null, lng: null };  // עדיין לא ידוע איפה
   var locateRun = 0;
   var meMarker = null;
-  PLACES = [];
 
   var STORE_MAPS = "tlvGuide.mapsKey";
   var STORE_GEMINI = "tlvGuide.geminiKey";
@@ -532,7 +503,6 @@
   }
 
   async function fetchCity(city, country) {
-    if (sameName(city, TEL_AVIV.city)) return { where: TEL_AVIV, places: TEL_AVIV_PLACES };
     var cacheKey = "tlvGuide.city." + city + "|" + country;
     try {
       var saved = JSON.parse(readKey(cacheKey));
@@ -679,7 +649,7 @@
       console.error(error);
     }
     if (run !== locateRun) return;
-    if (city.indexOf("תל אביב") === 0) city = TEL_AVIV.city;
+    if (city.indexOf("תל אביב") === 0) city = "תל אביב";
 
     var where = { city: city || "המיקום שלכם", country: country, lat: lat, lng: lng, me: { lat: lat, lng: lng } };
     setPlaces(where, []);
@@ -1138,7 +1108,6 @@
     var today = new Date().toLocaleDateString("sv");
     $("planFrom").min = $("planTo").min = today;
     if (!$("planFrom").value) $("planFrom").value = $("planTo").value = today;
-    if (!$("planDest").value) $("planDest").value = here.city;
     planDialog.showModal();
   });
   $("planCancel").addEventListener("click", function () { planDialog.close(); });
